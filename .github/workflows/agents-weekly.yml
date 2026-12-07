@@ -1,0 +1,44 @@
+name: Еженедельное обновление таблицы
+
+on:
+  schedule:
+    # 10:00 Europe/Samara (UTC+4) = 06:00 UTC. GitHub запускает такие процессы с задержкой в несколько минут.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "За сколько дней искать новинки"
+        required: false
+        default: "7"
+      dry_run:
+        description: "Только показать, что будет добавлено, таблицу не менять (yes/no)"
+        required: false
+        default: "no"
+
+permissions:
+  contents: read
+
+jobs:
+  agents-weekly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Забрать код
+        uses: actions/checkout@v4
+
+      - name: Подготовить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Обновить таблицу
+        env:
+          MATON_KEY: ${{ secrets.MATON_KEY }}
+          MINIMAX_TOKEN: ${{ secrets.MINIMAX_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WECHAT_BOT_TOKEN: ${{ secrets.WECHAT_BOT_TOKEN }}
+          WECHAT_USER_ID: ${{ secrets.WECHAT_USER_ID }}
+          WEEKLY_DAYS: ${{ github.event.inputs.days }}
+          DRY_RUN: ${{ github.event.inputs.dry_run }}
+        run: python scripts/agents_weekly.py
