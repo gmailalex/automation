@@ -38,6 +38,8 @@ jobs:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WECHAT_BOT_TOKEN: ${{ secrets.WECHAT_BOT_TOKEN }}
+          WECHAT_USER_ID: ${{ secrets.WECHAT_USER_ID }}
           MATON_KEY: ${{ secrets.MATON_KEY }}
           DIGEST_HOURS: ${{ github.event.inputs.hours }}
         run: python scripts/digest.py
