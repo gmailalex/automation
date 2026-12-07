@@ -1,0 +1,43 @@
+name: Почтовая сводка
+
+on:
+  schedule:
+    # 09:00 Europe/Samara (UTC+4) = 05:00 UTC. GitHub запускает по расписанию с задержкой в несколько минут.
+    - cron: "0 5 * * *"
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: "Сколько часов собрать (для ручной проверки)"
+        required: false
+        default: "24"
+
+permissions:
+  contents: read
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Забрать код
+        uses: actions/checkout@v4
+
+      - name: Подготовить Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Собрать сводку и отправить в Telegram
+        env:
+          MAILRU_LOGIN: ${{ secrets.MAILRU_LOGIN }}
+          MAILRU_PASSWORD: ${{ secrets.MAILRU_PASSWORD }}
+          MAILRU_ADDRESS: ${{ secrets.MAILRU_ADDRESS }}
+          YANDEX_LOGIN: ${{ secrets.YANDEX_LOGIN }}
+          YANDEX_PASSWORD: ${{ secrets.YANDEX_PASSWORD }}
+          YANDEX_ADDRESS: ${{ secrets.YANDEX_ADDRESS }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MATON_KEY: ${{ secrets.MATON_KEY }}
+          DIGEST_HOURS: ${{ github.event.inputs.hours }}
+        run: python scripts/digest.py
