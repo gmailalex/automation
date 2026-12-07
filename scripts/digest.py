@@ -23,7 +23,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-TELEGRAM_API = "https://api.telegram.org/bot{token}/sendMessage"
+from notify import send_telegram, send_wechat
+
 MATON_BASE = "https://gateway.maton.ai/google-mail/gmail/v1/users/me/messages"
 
 # Отправители, письма от которых не попадают в сводку.
@@ -300,34 +301,6 @@ def build_report(hours: int) -> tuple[str, dict]:
     return "\n".join(lines), stats
 
 
-def send_telegram(text: str) -> bool:
-    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-    if not token or not chat_id:
-        log("Telegram: нет секретов TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID — отчёт не отправлен")
-        return False
-    payload = json.dumps(
-        {"chat_id": chat_id, "text": text, "disable_web_page_preview": True}
-    ).encode("utf-8")
-    request = urllib.request.Request(
-        TELEGRAM_API.format(token=token),
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=45) as response:
-            body = json.loads(response.read().decode("utf-8", "replace"))
-        ok = bool(body.get("ok"))
-        log("Telegram: отчёт отправлен" if ok else "Telegram: ошибка — " + str(body)[:200])
-        return ok
-    except urllib.error.HTTPError as exc:
-        log(f"Telegram: HTTP {exc.code} — " + exc.read().decode("utf-8", "replace")[:200])
-    except Exception as exc:
-        log(f"Telegram: {type(exc).__name__}: {exc}")
-    return False
-
-
 def main() -> int:
     hours = int(os.environ.get("DIGEST_HOURS", "24") or "24")
     verbose = os.environ.get("DIGEST_PRINT_REPORT", "").strip() in {"1", "true", "yes"}
@@ -344,6 +317,7 @@ def main() -> int:
         log(f"Сводка собрана, строк в отчёте: {len(report.splitlines())}")
 
     send_telegram(report)
+    send_wechat(report)
     log("Итог по ящикам: " + json.dumps(stats, ensure_ascii=False))
     return 0
 
