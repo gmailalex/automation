@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 jobs:
   digest:
@@ -42,4 +43,6 @@ jobs:
           WECHAT_USER_ID: ${{ secrets.WECHAT_USER_ID }}
           MATON_KEY: ${{ secrets.MATON_KEY }}
           DIGEST_HOURS: ${{ github.event.inputs.hours }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: python scripts/digest.py
