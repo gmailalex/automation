@@ -301,6 +301,51 @@ def build_report(hours: int) -> tuple[str, dict]:
     return "\n".join(lines), stats
 
 
+def already_sent_recently(minutes: int = 90) -> bool:
+    """Не слать повторно, если сводка уже уходила недавно.
+
+    Нужно, чтобы внешний будильник и резервный локальный запуск не дали
+    две одинаковые сводки подряд.
+    """
+    token = os.environ.get("GH_TOKEN", "").strip()
+    repo = os.environ.get("GH_REPO", "").strip()
+    current = os.environ.get("GITHUB_RUN_ID", "").strip()
+    if not token or not repo:
+        return False
+    url = (
+        f"https://api.github.com/repos/{repo}/actions/workflows/daily-digest.yml/runs"
+        "?per_page=10"
+    )
+    request = urllib.request.Request(
+        url,
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Accept": "application/vnd.github+json",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            runs = json.loads(response.read().decode("utf-8", "replace")).get("workflow_runs", [])
+    except Exception:
+        return False
+
+    threshold = dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=minutes)
+    for run in runs:
+        if str(run.get("id")) == current:
+            continue
+        if run.get("status") != "completed" or run.get("conclusion") != "success":
+            continue
+        created = run.get("created_at", "")
+        try:
+            stamp = dt.datetime.fromisoformat(created.replace("Z", "+00:00"))
+        except Exception:
+            continue
+        if stamp >= threshold:
+            log("Сводка уже отправлена недавно — повтор не отправляю.")
+            return True
+    return False
+
+
 def main() -> int:
     hours = int(os.environ.get("DIGEST_HOURS", "24") or "24")
     verbose = os.environ.get("DIGEST_PRINT_REPORT", "").strip() in {"1", "true", "yes"}
@@ -315,6 +360,10 @@ def main() -> int:
         log("-" * 60)
     else:
         log(f"Сводка собрана, строк в отчёте: {len(report.splitlines())}")
+
+    if already_sent_recently():
+        log("Итог по ящикам: " + json.dumps(stats, ensure_ascii=False))
+        return 0
 
     send_telegram(report)
     send_wechat(report)
