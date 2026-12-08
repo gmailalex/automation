@@ -477,6 +477,7 @@ def already_sent_recently(minutes: int = 90) -> bool:
 def main() -> int:
     hours = int(os.environ.get("DIGEST_HOURS", "24") or "24")
     verbose = os.environ.get("DIGEST_PRINT_REPORT", "").strip() in {"1", "true", "yes"}
+    force = os.environ.get("DIGEST_FORCE", "").strip().lower() in {"1", "true", "yes", "on"}
     log(f"Собираю сводку за {hours} ч.")
     report, stats = build_report(hours)
 
@@ -489,7 +490,7 @@ def main() -> int:
     else:
         log(f"Сводка собрана, строк в отчёте: {len(report.splitlines())}")
 
-    if already_sent_recently():
+    if not force and already_sent_recently():
         log("Итог по ящикам: " + json.dumps(stats, ensure_ascii=False))
         return 0
 
