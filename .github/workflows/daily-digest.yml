@@ -10,6 +10,10 @@ on:
         description: "Сколько часов собрать (для ручной проверки)"
         required: false
         default: "24"
+      force:
+        description: "Отправить, даже если сводка уходила недавно (yes — отправить)"
+        required: false
+        default: "no"
 
 permissions:
   contents: read
@@ -43,6 +47,7 @@ jobs:
           WECHAT_USER_ID: ${{ secrets.WECHAT_USER_ID }}
           MATON_KEY: ${{ secrets.MATON_KEY }}
           DIGEST_HOURS: ${{ github.event.inputs.hours }}
+          DIGEST_FORCE: ${{ github.event.inputs.force }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: python scripts/digest.py
